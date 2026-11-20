@@ -1,5 +1,5 @@
-# GDAS_latency
-The goal of this repository to evaluate the latency of GDAS files with respect to HLS (Landsat and Sentinel-2) granules 
+# GDAS and VIIRS latency
+The goal of this repository to evaluate the latency of VIIRS and GDAS files with respect to HLS (Landsat and Sentinel-2) granules 
 
 
 The excel files used to generate the figures are in the below Google Drive
