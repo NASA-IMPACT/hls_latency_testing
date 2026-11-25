@@ -20,17 +20,18 @@ landing time is its S3 `LastModified` time (UTC).
 
 ### Scenarios
 
-Each scenario has one notebook per month and sensor, named `<Sensor>_<gdas|gfs>_latency_<Aug|Sep>_updated_new_<Scenario>.ipynb`.
+Each run uses a pair of ancillary files for LaSRC atmospheric correction. For a scene sensed between cycles C1 and
+C2 (GDAS/GFS cycles run every 6 hours, at 00, 06, 12 and 18 UTC):
 
-| Scenario | Model | "Previous" file | "After" file |
-|---|---|---|---|
-| C0 | GDAS | Landsat: last f000 that landed before sensing time. Sentinel-2: none | Landsat: first f000 that landed after sensing time. Sentinel-2: first f000 that landed at or after `entered` |
-| S1 | GDAS | f000 of the latest cycle at or before sensing time | f006 forecast from the same cycle |
-| S2 | GFS | f000 of the latest cycle at or before sensing time | f006 forecast from the same cycle |
-| S3 | GFS | f006 of the cycle *before* the latest one | f012 forecast from that same earlier cycle |
+| Run | Ancillary files used by LaSRC |
+|---|---|
+| V0: GDAS analyses | GDAS C1 analysis + GDAS C2 analysis |
+| S1: GDAS forecast | GDAS C1 analysis + C1 6-h forecast |
+| S2: GFS forecast | GFS C1 analysis + C1 6-h forecast |
+| S3: GFS, 12-h lead | GFS 6-h and 12-h forecasts from the previous cycle (C1 − 6 h) |
 
-S3 uses files with the same valid times as S2, but they come from an earlier run that has normally already landed.
-Example: sensing at 08:30 UTC → latest cycle 06z → S3 uses `gfs.t00z.pgrb2.1p00.f006` and `gfs.t00z.pgrb2.1p00.f012`.
+Each run has one notebook per month and sensor, named
+`<Sensor>_<gdas|gfs>_latency_<Aug|Sep>_updated_new_<Run>.ipynb`. The V0 notebooks are named with `C0`.
 
 Delays are measured from the granule's CMR `entered` time.
 
@@ -81,10 +82,3 @@ Suggested outline (edit freely):
 -->
 
 _Notebooks and a description will be added to the `VIIRS/` folder._
-
-## Contributing
-
-- Add new work in its own folder, and give it a section and a row in the layout table above.
-- Don't commit files over 100 MB. Compress large CSVs to `.csv.gz`, or link to them on Google Drive.
-- `.gitignore` excludes `*.csv`, `*.csv.gz`, `*.png` and `*.xlsx`. Add a required input with `git add -f <file>`.
-- Run `git pull` before starting work, and edit only your own section of this README to avoid merge conflicts.
