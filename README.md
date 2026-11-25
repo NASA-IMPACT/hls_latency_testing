@@ -31,7 +31,8 @@ C2 (GDAS/GFS cycles run every 6 hours, at 00, 06, 12 and 18 UTC):
 | S3: GFS, 12-h lead | GFS 6-h and 12-h forecasts from the previous cycle (C1 − 6 h) |
 
 Each run has one notebook per month and sensor, named
-`<Sensor>_<gdas|gfs>_latency_<Aug|Sep>_updated_new_<Run>.ipynb`. The V0 notebooks are named with `C0`.
+`<Sensor>_<gdas|gfs>_latency_<Aug|Sep>_updated_new_<Run>.ipynb`, for example
+`Landsat_gdas_latency_Aug_updated_new_V0.ipynb`.
 
 ### Method
 
