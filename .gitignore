@@ -1,0 +1,9 @@
+# macOS Finder files
+.DS_Store
+# Jupyter autosaves
+.ipynb_checkpoints/
+# Data and generated output (inputs already committed stay tracked)
+*.csv
+*.csv.gz
+*.png
+*.xlsx
