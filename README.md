@@ -11,7 +11,7 @@ both from the time the granule entered the HLS system (`entered`) and from the t
 | Folder | Contents | Section |
 |---|---|---|
 | `Landsat/` | GDAS/GFS latency runs for Landsat (L30) granules, Aug to Nov 2026 | [GDAS and GFS latency](#gdas-and-gfs-latency) |
-| `Sentinel2/` | GDAS/GFS latency runs for Sentinel-2 (S30) granules, Aug and Sep 2026 (Oct and Nov inputs only) | [GDAS and GFS latency](#gdas-and-gfs-latency) |
+| `Sentinel2/` | GDAS/GFS latency runs for Sentinel-2 (S30) granules, Aug to Nov 2026 | [GDAS and GFS latency](#gdas-and-gfs-latency) |
 | `notebooks/` | GDAS/GFS cadence and gap studies, and earlier S30 GDAS notebooks (May to Aug 2026) | [GDAS and GFS data cadence, gaps and sources](#gdas-and-gfs-data-cadence-gaps-and-sources), [Earlier notebooks](#earlier-notebooks) |
 | `VIIRS/` | *To be added* | [VIIRS latency](#viirs-latency) |
 
@@ -32,10 +32,9 @@ C2 (GDAS/GFS cycles run every 6 hours, at 00, 06, 12 and 18 UTC):
 | S2: GFS forecast | GFS C1 analysis + C1 6-h forecast |
 | S3: GFS, 12-h lead | GFS 6-h and 12-h forecasts from the previous cycle (C1 − 6 h) |
 
-Each run has one notebook per month and sensor, named
-`<Sensor>_<gdas|gfs>_latency_<Mon>_updated_new_<Run>.ipynb`, for example
-`Landsat_gdas_latency_Nov_updated_new_V0.ipynb`. Landsat has notebooks for Aug, Sep, Oct and Nov 2026;
-Sentinel-2 has Aug and Sep, and its Oct and Nov inputs are committed ahead of the notebooks.
+Each run has one notebook per month and sensor (4 runs × 4 months × 2 sensors = 32 notebooks), named
+`<Sensor>_<gdas|gfs>_latency_<Aug|Sep|Oct|Nov>_updated_new_<Run>.ipynb`, for example
+`Landsat_gdas_latency_Nov_updated_new_V0.ipynb`.
 
 ### Method
 
@@ -58,7 +57,7 @@ Sentinel-2 has Aug and Sep, and its Oct and Nov inputs are committed ahead of th
 
    Processing starts only once the granule has been entered and the file (or both files) has landed. This
    includes the time the granule takes to reach HLS: Landsat granules are entered a median of 5.2–6.0 h after
-   sensing, Sentinel-2 granules about 4 h.
+   sensing, Sentinel-2 granules 3.6–4.0 h.
 
 ### What each notebook produces
 
@@ -93,10 +92,12 @@ median time to process.
 | Landsat, Nov | 94,041 | 42.2% / 66.6% (4.4 h) | 93.3% / 99.9% (0.21 h) | 100% / 100% (0.20 h) | 100% / 100% (0.20 h) |
 | Sentinel-2, Aug | 274,982 | 11.7% / 44.4% (6.4 h) | 83.6% / 99.8% (0.81 h) | 99.9% / 100% (0.64 h) | 100% / 100% (0.63 h) |
 | Sentinel-2, Sep | 240,145 | 9.8% / 44.7% (6.4 h) | 83.8% / 99.3% (0.81 h) | 99.9% / 100% (0.64 h) | 100% / 100% (0.63 h) |
+| Sentinel-2, Oct | 206,639 | 8.2% / 42.9% (6.5 h) | 82.3% / 99.9% (0.78 h) | 100% / 100% (0.62 h) | 100% / 100% (0.60 h) |
+| Sentinel-2, Nov | 155,173 | 6.7% / 39.8% (6.6 h) | 81.9% / 99.8% (0.81 h) | 100% / 100% (0.62 h) | 100% / 100% (0.60 h) |
 
 Granule counts exclude granules entered outside the month.
 
-- **V0 is limited by the C2 analysis.** For most granules (63–87% for Landsat, 95–96% for Sentinel-2) the C2
+- **V0 is limited by the C2 analysis.** For most granules (63–87% for Landsat, 95–98% for Sentinel-2) the C2
   analysis is the last file to land and so sets the wait. For the rest, both files had already landed.
 - **S1 removes most of the wait.** Both files come from cycle C1, which has usually landed by the time the granule
   arrives.
@@ -118,6 +119,8 @@ Granule counts exclude granules sensed outside the month.
 | Landsat, Nov | 94,602 | 0% / 54.7% / 80.5% | 45.2% / 64.7% / 80.5% | 54.0% / 64.7% / 80.5% | 54.0% / 64.7% / 80.5% |
 | Sentinel-2, Aug | 276,332 | 0% / 75.5% / 98.6% | 58.6% / 97.4% / 98.6% | 78.9% / 97.4% / 98.6% | 78.9% / 97.4% / 98.6% |
 | Sentinel-2, Sep | 240,467 | 0% / 76.5% / 98.4% | 58.6% / 98.0% / 98.4% | 80.1% / 98.0% / 98.4% | 80.1% / 98.0% / 98.4% |
+| Sentinel-2, Oct | 207,035 | 0% / 79.7% / 98.8% | 64.2% / 98.8% / 98.8% | 83.4% / 98.8% / 98.8% | 83.4% / 98.8% / 98.8% |
+| Sentinel-2, Nov | 155,612 | 0% / 79.5% / 98.1% | 68.1% / 97.7% / 98.1% | 86.7% / 97.7% / 98.1% | 86.7% / 97.7% / 98.1% |
 
 - **No V0 granule is processed within 6 h of sensing.** The C2 analysis lands about 7 h after C2, so 7–13 h after
   sensing. In V0 neither GDAS file had landed by `sensing_time` for any granule.
