@@ -2,14 +2,16 @@
 
 This repository evaluates how long HLS (Harmonized Landsat Sentinel-2) granules wait for the ancillary data they need:
 GDAS/GFS meteorological files and VIIRS products. For each Landsat (L30) and Sentinel-2 (S30) granule, the notebooks
-find the matching ancillary files, record when they became available, and measure the delay relative to the granule.
+find the matching ancillary files, record when they became available, and measure the delay relative to the granule,
+both from the time the granule entered the HLS system (`entered`) and from the time the scene was sensed
+(`sensing_time`).
 
 ## Repository layout
 
 | Folder | Contents | Section |
 |---|---|---|
-| `Landsat/` | GDAS/GFS latency runs for Landsat (L30) granules, Aug and Sep 2026 | [GDAS and GFS latency](#gdas-and-gfs-latency) |
-| `Sentinel2/` | GDAS/GFS latency runs for Sentinel-2 (S30) granules, Aug and Sep 2026 | [GDAS and GFS latency](#gdas-and-gfs-latency) |
+| `Landsat/` | GDAS/GFS latency runs for Landsat (L30) granules, Aug to Nov 2026 | [GDAS and GFS latency](#gdas-and-gfs-latency) |
+| `Sentinel2/` | GDAS/GFS latency runs for Sentinel-2 (S30) granules, Aug and Sep 2026 (Oct and Nov inputs only) | [GDAS and GFS latency](#gdas-and-gfs-latency) |
 | `notebooks/` | GDAS/GFS cadence and gap studies, and earlier S30 GDAS notebooks (May to Aug 2026) | [GDAS and GFS data cadence, gaps and sources](#gdas-and-gfs-data-cadence-gaps-and-sources), [Earlier notebooks](#earlier-notebooks) |
 | `VIIRS/` | *To be added* | [VIIRS latency](#viirs-latency) |
 
@@ -31,8 +33,9 @@ C2 (GDAS/GFS cycles run every 6 hours, at 00, 06, 12 and 18 UTC):
 | S3: GFS, 12-h lead | GFS 6-h and 12-h forecasts from the previous cycle (C1 − 6 h) |
 
 Each run has one notebook per month and sensor, named
-`<Sensor>_<gdas|gfs>_latency_<Aug|Sep>_updated_new_<Run>.ipynb`, for example
-`Landsat_gdas_latency_Aug_updated_new_V0.ipynb`.
+`<Sensor>_<gdas|gfs>_latency_<Mon>_updated_new_<Run>.ipynb`, for example
+`Landsat_gdas_latency_Nov_updated_new_V0.ipynb`. Landsat has notebooks for Aug, Sep, Oct and Nov 2026;
+Sentinel-2 has Aug and Sep, and its Oct and Nov inputs are committed ahead of the notebooks.
 
 ### Method
 
@@ -48,6 +51,14 @@ Each run has one notebook per month and sensor, named
    Processing time is the granule's measured atmospheric-correction time: `ac_h` for Landsat, `processing_h`
    for Sentinel-2. The Landsat notebooks also repeat each result with tiling included
    (`ac_h + tile_wait_h + tiling_h`).
+4. **Repeat from `sensing_time`** (section 7). The same two files are used, but the clock starts at the granule's
+   `sensing_time`:
+
+   time from sensing = max(`entered`, landing time of the file(s)) − `sensing_time` + processing time
+
+   Processing starts only once the granule has been entered and the file (or both files) has landed. This
+   includes the time the granule takes to reach HLS: Landsat granules are entered a median of 5.2–6.0 h after
+   sensing, Sentinel-2 granules about 4 h.
 
 ### What each notebook produces
 
@@ -59,12 +70,17 @@ Each run has one notebook per month and sensor, named
 | 4d | Charts of both files' landing times relative to `entered` |
 | 4e | Daily share of granules processed within 1–6 h of `entered`, for each file on its own |
 | 4f | The same, waiting for both files (the realistic case) |
-| 4g | Cumulative % of granules produced 1–24 h after sensing time and after `entered`, waiting for both files |
+| 4g | Cumulative % of granules produced within 1–24 h (Sentinel-2) or 1–59 h (Landsat) of each pipeline time, from `sensing_time` to `entered`, waiting for both files |
 | 4h | The same as 4g, using the previous file only |
-| 4e2, 4f2, 4g2 | *Landsat only:* 4e, 4f and 4g with tiling time included |
-| 5–6 | Writes the per-granule results to a `.csv.gz` file |
+| 4e2, 4f2, 4g2, 4h2 | *Landsat only:* 4e, 4f, 4g and 4h with tiling time included |
+| 5–6 | Writes the per-granule results to `outputs/<Run>_<YYYY-MM>_granules.csv.gz` |
+| 7a | Delay of each file from `sensing_time`, overall and by sensing hour (UTC) |
+| 7b | Chart of both files' landing times relative to `sensing_time` |
+| 7c | Daily share of granules processed within set hours of `sensing_time` (1–6 h for Sentinel-2; 3, 6, 9, 12, 24 and 48 h for Landsat), for each file and for both |
+| 7d | Cumulative % of granules processed within 1–24 h (Sentinel-2) or 1–59 h (Landsat) of `sensing_time` |
+| 7e | Adds the delays from 7a to the output `.csv.gz` file |
 
-### Results
+### Results from `entered`
 
 Granules processed within 3 h and 6 h of `entered`, waiting for both files (cell 4f, without tiling). Median is the
 median time to process.
@@ -73,30 +89,66 @@ median time to process.
 |---|---|---|---|---|---|
 | Landsat, Aug | 174,927 | 26.6% / 66.2% (4.8 h) | 93.6% / 100% (0.24 h) | 100% / 100% (0.22 h) | 100% / 100% (0.22 h) |
 | Landsat, Sep | 153,933 | 31.7% / 68.6% (4.7 h) | 92.9% / 100% (0.23 h) | 100% / 100% (0.21 h) | 100% / 100% (0.21 h) |
+| Landsat, Oct | 137,132 | 44.0% / 73.3% (3.7 h) | 94.8% / 100% (0.21 h) | 100% / 100% (0.20 h) | 100% / 100% (0.20 h) |
+| Landsat, Nov | 94,041 | 42.2% / 66.6% (4.4 h) | 93.3% / 99.9% (0.21 h) | 100% / 100% (0.20 h) | 100% / 100% (0.20 h) |
 | Sentinel-2, Aug | 274,982 | 11.7% / 44.4% (6.4 h) | 83.6% / 99.8% (0.81 h) | 99.9% / 100% (0.64 h) | 100% / 100% (0.63 h) |
 | Sentinel-2, Sep | 240,145 | 9.8% / 44.7% (6.4 h) | 83.8% / 99.3% (0.81 h) | 99.9% / 100% (0.64 h) | 100% / 100% (0.63 h) |
 
 Granule counts exclude granules entered outside the month.
 
-- **V0 is limited by the C2 analysis.** For most granules (84–87% for Landsat, 95–96% for Sentinel-2) the C2
-  analysis is the last file to land and so sets the wait.
+- **V0 is limited by the C2 analysis.** For most granules (63–87% for Landsat, 95–96% for Sentinel-2) the C2
+  analysis is the last file to land and so sets the wait. For the rest, both files had already landed.
 - **S1 removes most of the wait.** Both files come from cycle C1, which has usually landed by the time the granule
   arrives.
 - **S2 and S3 remove nearly all of it.** GFS lands about 3.3 h earlier than GDAS (see the next section). In S3 both
   files had already landed for every granule, so the time to process equals the processing time.
-- **For Landsat, tiling becomes the limit.** With tiling included (cell 4f2), S1–S3 reach about 84–86% within 6 h,
-  against about 55% for V0. The long tail comes from `tile_wait_h`, not from the ancillary files.
+- **For Landsat, tiling becomes the limit.** With tiling included (cell 4f2), S1–S3 reach about 84–89% within 6 h,
+  against 55–63% for V0. The long tail comes from `tile_wait_h`, not from the ancillary files.
+
+### Results from `sensing_time`
+
+Granules processed within 6, 12 and 24 h of `sensing_time`, waiting for both files (cell 7d, without tiling).
+Granule counts exclude granules sensed outside the month.
+
+| Sensor, month | Granules | V0 ≤6 / ≤12 / ≤24 h | S1 ≤6 / ≤12 / ≤24 h | S2 ≤6 / ≤12 / ≤24 h | S3 ≤6 / ≤12 / ≤24 h |
+|---|---|---|---|---|---|
+| Landsat, Aug | 175,876 | 0% / 72.6% / 94.0% | 45.9% / 89.8% / 94.0% | 58.3% / 89.8% / 94.0% | 58.3% / 89.8% / 94.0% |
+| Landsat, Sep | 154,991 | 0% / 72.7% / 93.8% | 42.4% / 88.3% / 93.8% | 54.5% / 88.3% / 93.8% | 54.5% / 88.3% / 93.8% |
+| Landsat, Oct | 137,612 | 0% / 59.9% / 81.1% | 38.7% / 71.0% / 81.1% | 47.5% / 71.0% / 81.1% | 47.5% / 71.0% / 81.1% |
+| Landsat, Nov | 94,602 | 0% / 54.7% / 80.5% | 45.2% / 64.7% / 80.5% | 54.0% / 64.7% / 80.5% | 54.0% / 64.7% / 80.5% |
+| Sentinel-2, Aug | 276,332 | 0% / 75.5% / 98.6% | 58.6% / 97.4% / 98.6% | 78.9% / 97.4% / 98.6% | 78.9% / 97.4% / 98.6% |
+| Sentinel-2, Sep | 240,467 | 0% / 76.5% / 98.4% | 58.6% / 98.0% / 98.4% | 80.1% / 98.0% / 98.4% | 80.1% / 98.0% / 98.4% |
+
+- **No V0 granule is processed within 6 h of sensing.** The C2 analysis lands about 7 h after C2, so 7–13 h after
+  sensing. In V0 neither GDAS file had landed by `sensing_time` for any granule.
+- **S2 and S3 give the same result from sensing.** In both runs the GFS files have almost always landed by the time
+  the granule is entered, so what remains is the granule's own delivery to HLS plus processing.
+- **Past 12 h the ancillary files no longer matter.** By 24 h all four runs agree; the granules still missing are
+  ones that reached HLS late. Landsat has more of them in October and November (about 19% not processed within
+  24 h, against about 6% in August and September).
 
 ### Inputs and outputs
 
 | Sensor | Input (one per month) | Outputs |
 |---|---|---|
-| Landsat | `hls_l30_latency_2026-0?_granules.csv.gz` | `hls_l30_latency_2026-0?_granules_et<tag>.csv.gz` (committed) |
-| Sentinel-2 | `hls_s30_latency_2026-0?_<Mon>_updated.csv.gz` | `hls_S30_latency_VIIRS_<Mon>_<gdas\|gfs>_updated_et<tag>.csv.gz` (not committed) |
+| Landsat | `hls_l30_latency_2026-<MM>_granules.csv.gz` (Aug to Nov) | `outputs/<Run>_2026-<MM>_granules.csv.gz` |
+| Sentinel-2 | `hls_s30_latency_2026-<MM>_<Mon>_updated.csv.gz` (Aug, Sep), `hls_s30_latency_2026-<MM>_<Mon>.csv.gz` (Oct, Nov) | `outputs/<Run>_2026-<MM>_granules.csv.gz` |
 
-The output tag shows the run: none for V0, `_f006` for S1, `_gfs_f006` for S2 and `_gfs_pre_f006_f012` for S3
-(Sentinel-2 S2 and S3 use `_f006` and `_pre_f006_f012`). Charts (`.png`) and cumulative tables (`.csv`) are also
-written next to the notebook and are not committed.
+Every output goes to the sensor's `outputs/` folder, named `<Run>_<YYYY-MM>_<clock>_<file>_<kind>.<ext>` (see cell
+1), so runs and months do not overwrite each other:
+
+- `clock`: `entered`, `sensing`, or `allrefs` (one column per pipeline time)
+- `file`: `prev`, `after`, `max` (both files), `both` (previous and after on one chart) or `all`; `-tiled` adds
+  tiling time (Landsat only)
+- `kind`: for example `daily-within`, `cumulative`, `hist`
+
+Outputs (`.csv`, `.csv.gz`, `.png`) are not committed. The `hls_l30_latency_2026-0?_granules_et*.csv.gz` files in
+`Landsat/` are Aug and Sep outputs from an earlier version of the notebooks, which wrote next to the notebook.
+
+The Landsat inputs are the `granules` sheet of each month's `hls_l30_latency_2026-<MM>.xlsx`. From October the
+column names changed, so the October and November inputs also carry copies under the earlier names
+(`crit_scene` = `critical_scene`, `ac_h` = `ac_processing_h`, `tile_wait_h` = `neighbour_wait_h`, and so on), and the
+notebook code is unchanged. Each notebook's first cell lists the mapping.
 
 Inputs are stored as `.csv.gz` to stay under GitHub's 100 MB file limit. Notebooks read and write files in their
 own folder.
