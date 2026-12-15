@@ -7,3 +7,8 @@
 *.csv.gz
 *.png
 *.xlsx
+
+# cumulative/: commit the notebook-rules tables and charts, and the GDAS/GFS delay inputs
+!cumulative/tables_notebook_rules/**/*.csv
+!cumulative/charts_notebook_rules/*.png
+!cumulative/inputs/*.csv.gz

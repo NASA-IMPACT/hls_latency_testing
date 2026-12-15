@@ -1,0 +1,5 @@
+month,granules,excluded (tile_start before ac_end),tiled within 1 h %,delayed > 1 h %,waited 1 h–1 day %,waited 1–2 days %,waited 2–3 days %,waited 3 days or more %,median wait of delayed (h),longest wait (days),published within 15 min of tile_start %
+Aug,175876,0,84.98,15.02,2.11,10.44,2.18,0.29,47.2,3.74,97.76
+Sep,154991,0,83.49,16.51,1.17,11.5,3.35,0.48,47.2,3.76,98.74
+Oct,136677,935,87.01,12.99,1.81,7.85,2.21,1.13,47.3,4.24,99.74
+Nov,94223,379,85.86,14.14,6.79,6.19,0.96,0.2,40.9,3.84,99.8

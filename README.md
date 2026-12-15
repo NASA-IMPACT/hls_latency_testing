@@ -12,6 +12,7 @@ both from the time the granule entered the HLS system (`entered`) and from the t
 |---|---|---|
 | `Landsat/` | GDAS/GFS latency runs for Landsat (L30) granules, Aug to Nov 2026 | [GDAS and GFS latency](#gdas-and-gfs-latency) |
 | `Sentinel2/` | GDAS/GFS latency runs for Sentinel-2 (S30) granules, Aug to Nov 2026 | [GDAS and GFS latency](#gdas-and-gfs-latency) |
+| `cumulative/` | Cumulative % of granules produced in under *h* hours, Aug to Nov 2026: operational pipeline, runs V0 to S3, USGS/ESA publication | [Cumulative latency](#cumulative-latency-cumulative) |
 | `notebooks/` | GDAS/GFS cadence and gap studies, and earlier S30 GDAS notebooks (May to Aug 2026) | [GDAS and GFS data cadence, gaps and sources](#gdas-and-gfs-data-cadence-gaps-and-sources), [Earlier notebooks](#earlier-notebooks) |
 | `VIIRS/` | *To be added* | [VIIRS latency](#viirs-latency) |
 
@@ -156,6 +157,134 @@ notebook code is unchanged. Each notebook's first cell lists the mapping.
 Inputs are stored as `.csv.gz` to stay under GitHub's 100 MB file limit. Notebooks read and write files in their
 own folder.
 
+## Cumulative latency (`cumulative/`)
+
+The notebooks in `cumulative/` combine the four months (Aug to Nov 2026) into cumulative tables and charts: the share
+of granules produced **in under *h* hours** of `sensing_time` or `entered`. They compare three things:
+
+- **Operational:** the current HLS pipeline, which waits for VIIRS ancillary data (labelled "VIIRS" in file names).
+  For Landsat this includes tiling.
+- **Runs V0 to S3:** the GDAS/GFS runs from the monthly notebooks above, waiting for both ancillary files.
+- **Publication:** when USGS (Landsat) or ESA (Sentinel-2) published the input scene, as a reference point.
+
+The scripts that measure the operational VIIRS latency are in
+[NASA-IMPACT/HLS_CMR/VIIRS_latency](https://github.com/NASA-IMPACT/HLS_CMR/tree/main/VIIRS_latency).
+
+### Rules
+
+The tables follow the same rules as the HLS sensing-table notebook (`4_hls_L30_sensing_table.ipynb` in
+NASA-IMPACT/HLS_CMR), so their numbers can be compared directly:
+
+| | Rule |
+|---|---|
+| Granules | Every granule acquired in the month (`acq_date`); the `usable` flag and the retried/publication flags are not used to drop granules |
+| Denominator | Granules that have both times (the end time and the reference time) |
+| Under *h* hours | Strictly `< h` |
+| End time, operational | `cmr_insert` (CMR insert time) |
+| End time, runs V0 to S3 | Simulated produced time (`entered` + max(wait for previous file, wait for after file) + processing time) plus the granule's actual `cmr_insert − production_time` gap (median about 1.3 min for Landsat and 0.6 min for Sentinel-2), so the runs also end at a CMR insert |
+| End time, publication | `usgs_published` or `esa_published` |
+
+As a check, Landsat September gives 65.73% under 59 h since sensing and 70.51% since `entered`, the same as the
+sensing-table notebook.
+
+### Notebooks
+
+Run them in this order. Everything they read is committed, so they run from a fresh clone without re-running the
+monthly notebooks or reading the NOAA bucket:
+
+- the monthly input files in `Landsat/` and `Sentinel2/`;
+- `cumulative/inputs/<Sensor>_<YYYY-MM>_gdas_gfs_delays.csv.gz` (22 MB in all): for each granule (`hls_id`), the
+  delay of the previous and of the after GDAS/GFS file from `entered`, for runs V0 to S3 (columns such as
+  `V0 previous`, `V0 after`). They are copied from the monthly notebooks' outputs
+  (`<Sensor>/outputs/<Run>_2026-<MM>_granules.csv.gz`, 680 MB, not committed), which also carry the times and
+  processing columns but with the same values as the monthly input files.
+
+| Notebook | What it does | Writes to |
+|---|---|---|
+| `cumulative_notebook_rules.ipynb` | Builds every cumulative table: operational, runs V0 to S3 (Landsat without tiling, with tiling, Sentinel-2) and USGS/ESA publication. The operational and run tables are computed to 96 h; the 0–59 h tables are their first rows. Ends with the September check and a comparison with the earlier rules | `tables_notebook_rules/`, `tables_notebook_rules/to_96h/` |
+| `landsat_viirs_by_satellite_notebook_rules.ipynb` | Operational Landsat split by satellite (L8, L9, from the first four characters of `crit_scene`) | Tables and charts with `by-satellite` in the name |
+| `sentinel2_viirs_by_satellite_notebook_rules.ipynb` | Operational Sentinel-2 split by satellite (S2A, S2B, S2C, from `s2_stem`) | Tables and charts with `by-satellite` in the name |
+| `cumulative_charts_notebook_rules.ipynb` | Draws every chart from the tables | `charts_notebook_rules/` |
+| `landsat_tiling_notebook_rules.ipynb` | Whether tiling delays Landsat publication after atmospheric correction (AC), in the operational pipeline: per month, the share of granules waiting more than 1 h between AC and tiling (`tile_start − ac_end`), how long they wait, how many days after AC granules are published to CMR, the delayed share by the number of scenes covering the tile, and a per-tile table for single-scene tiles. Reads the Landsat inputs only | `Landsat_tiling-delay_by_month`, `Landsat_published-after-AC_by_month`, `Landsat_tiling-delay_by_scenes` (`.csv` and `.png`), `Landsat_single-scene-tiles_wait.csv` |
+
+Settings at the top of `cumulative_notebook_rules.ipynb`: `END_COL` (`"cmr_insert"`; `"production_time"` for the
+end time used before), `SCEN_CMR_OFFSET` (`True`; `False` ends the runs at the simulated produced time) and
+`REBUILD_DELAYS` (`False`; set it to `True` after re-running the monthly notebooks to rewrite `inputs/` from their
+outputs). Its last cell compares with the earlier rules' `tables/`, which is not committed; without it the comparison
+is skipped.
+
+### Tables (`tables_notebook_rules/`)
+
+One row per hour, one column per month (or per run and month, for example `V0 Aug`).
+
+| File | Content | Hours |
+|---|---|---|
+| `<Sensor>-VIIRS_since_<reference>_cumulative.csv` | Operational pipeline | 0–59 |
+| `<Sensor>_since_<reference>_cumulative.csv` | Runs V0 to S3; `Landsat-tiled` includes tiling time | 1–59 |
+| `<Sensor>-VIIRS-by-satellite_since_<reference>_cumulative.csv`, `..._counts.csv` | Operational, by satellite; granule counts and medians | 0–59 |
+| `Landsat-USGS-publication_since_sensing_time_cumulative.csv`, `Sentinel2-ESA-publication_since_sensing_time_cumulative.csv` | Publication of the input scene | 0–72 |
+| `Landsat_tiling-delay_by_month.csv` | Per month: % of granules tiled within 1 h of AC, % delayed more than 1 h, split into 1 h–1 day, 1–2, 2–3 and 3+ days, the median and longest wait, and the granules left out because `tile_start` is before `ac_end` (October and November) | |
+| `Landsat_published-after-AC_by_month.csv` | % of granules published to CMR within *d* days of the end of AC, per month, in 1-h steps | 0–5 days |
+| `Landsat_single-scene-tiles_wait.csv` | One row per MGRS tile, from its single-scene acquisitions (Aug to Nov together): acquisitions, how many waited more than 1, 2, 3 and 4 days before tiling, shortest, median and longest wait, path/rows, months, and whether the tile is covered by two scenes on other dates | |
+| `Landsat_tiling-delay_by_scenes.csv` | Per month and number of scenes covering the tile (1, 2, 3 or more): granules, % delayed more than 1 h, and share of the month's delayed granules | |
+| `to_96h/` | The operational and run tables, extended to 96 h (4 days) | 0–96 or 1–96 |
+
+`<Sensor>` is `Landsat` or `Sentinel2`, `<reference>` is `sensing_time` or `entered`.
+
+Unlike the other outputs in this repository, the tables in `tables_notebook_rules/`, the charts in
+`charts_notebook_rules/` and the delay files in `inputs/` are committed, through exceptions in `.gitignore`.
+
+### Charts (`charts_notebook_rules/`)
+
+| File | Shows |
+|---|---|
+| `<Sensor>_since_<reference>_by-month.png`, `..._by-run.png` | Runs V0 to S3: one panel per month (runs compared) or per run (months compared) |
+| `variability_Aug-Nov.png`, `..._no-tiling.png`, `..._tiling-only.png` | Each run's mean over the four months (line) and the range across months (band), with the operational pipeline in light green; Landsat and Sentinel-2, since `sensing_time` and since `entered`. `tiling-only` puts the Landsat runs on the same basis as operations (processing incl. tiling) |
+| `variability_Aug-Nov_months.png`, `..._no-tiling_months.png`, `..._tiling-only_months.png` | The same, with each month as markers instead of a band |
+| `variability_Aug-Nov_tiling-only_<Sensor>_since_<reference>.png` | The four panels of `tiling-only` as separate figures, 0–72 h, 600 dpi |
+| `variability_Aug-Nov_tiling-only_<Sensor>_since_<reference>_96h.png` | The same four figures over four days (0–96 h) |
+| `<Sensor>-VIIRS_by-satellite.png`, `..._by-satellite_by-month.png` | Operational pipeline by satellite: mean and range, and one panel per month |
+| `Landsat-USGS-publication_since_sensing_time.png`, `Sentinel2-ESA-publication_since_sensing_time.png` | Publication of the input scene, one line per month, 0–72 h |
+| `Landsat_tiling-delay_by_month.png` | % of each month's granules waiting more than 1 h between AC and tiling, stacked by length of wait |
+| `Landsat_published-after-AC_by_month.png` | % of each month's granules published to CMR within *d* days of AC, one line per month, 0–5 days |
+| `Landsat_tiling-delay_by_scenes.png` | % of granules delayed more than 1 h before tiling, for tiles covered by 1 scene and by 2 scenes, per month |
+
+### Results
+
+Mean of Aug to Nov 2026, % of granules produced in under *h* hours of `sensing_time` (range across the months in
+brackets for the operational pipeline):
+
+| | < 12 h | < 24 h | < 48 h | < 72 h | < 96 h |
+|---|---|---|---|---|---|
+| Landsat, operational (incl. tiling) | 0 | 0 | 46.4 (30.2–59.3) | 63.3 (48.4–72.6) | 79.4 (66.1–89.4) |
+| Landsat, V0 (incl. tiling) | 52.5 | 75.5 | 83.3 | | |
+| Landsat, S2 and S3 (incl. tiling) | 66.9 | 76.0 | 83.9 | | |
+| Sentinel-2, operational | 0 | 0 | 58.0 (33.8–72.8) | 69.5 (50.0–78.9) | 76.6 (60.8–86.4) |
+| Sentinel-2, V0 | 77.7 | 98.5 | 99.9 | | |
+| Sentinel-2, S2 and S3 | 98.0 | 98.5 | 99.9 | | |
+
+- **No operational granule is produced within 24 h of sensing.** The pipeline waits for the VIIRS ancillary file
+  for that day, which arrives the next day.
+- **The operational pipeline has a long tail.** Its curves are still rising at 96 h. Half of the granules are
+  produced 42–77 h after sensing depending on the month, but the slowest take 10 to 44 days. In Sentinel-2 August,
+  three quarters of the granules that took 59 h or more were retried.
+- **With GDAS or GFS, Sentinel-2 is nearly complete within 12 h.** What remains is granules that reached HLS late.
+- **For Landsat the limit is tiling and delivery, not the ancillary files.** All four runs level off at about 84%
+  by 48 h (incl. tiling).
+- **Tiling delays 13–17% of Landsat granules by a day or more after AC.** 83–87% start tiling within 1 h of AC.
+  The rest (15.0% in August, 16.5% in September, 13.0% in October, 14.1% in November) wait, mostly 1–2 days (median
+  about 47 h; 41 h in November), and are released in a batch at 00 or 06 UTC. The wait is not for neighbouring scenes
+  and contains no USGS publication time. It depends on how many scenes cover the tile: 30–36% of granules on
+  single-scene tiles are delayed against 2–3% on two-scene tiles, so single-scene tiles (about 40% of granules)
+  account for 89–90% of the delayed granules. Some tiles wait more than a day every time they are covered by a single
+  scene (635 of the tiles with at least 5 such acquisitions), and 10 tiles wait more than 3 days every time, but no
+  granule waits more than 4.2 days. Tiling itself takes 3–4 min, and
+  publication to CMR follows within minutes, so the wait goes straight into publication time. Every granule is
+  published within 3.8–4.9 days of AC; in September about 0.2% appear later (up to 25 days), but those are revised
+  granules re-published after reprocessing, not tiling delays.
+- **November is the slowest month for the operational pipeline**, for both sensors (median 72–77 h from sensing,
+  against 42–52 h in August to October).
+
 ## GDAS and GFS data cadence, gaps and sources
 
 Two notebooks in `notebooks/` check when GDAS and GFS files land in NODD, which files are missing, and where else
@@ -221,3 +350,6 @@ Suggested outline (edit freely):
 -->
 
 _Notebooks and a description will be added to the `VIIRS/` folder._
+
+The scripts that measure the operational VIIRS latency are in
+[NASA-IMPACT/HLS_CMR/VIIRS_latency](https://github.com/NASA-IMPACT/HLS_CMR/tree/main/VIIRS_latency).

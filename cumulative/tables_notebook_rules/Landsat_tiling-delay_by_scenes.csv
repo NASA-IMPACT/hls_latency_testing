@@ -1,0 +1,13 @@
+month,scenes per tile,granules,% of month's granules,delayed > 1 h,delayed %,% of month's delayed granules
+Aug,1 scene,70511,40.09,23715,33.63,89.77
+Aug,2 scenes,104233,59.27,2473,2.37,9.36
+Aug,3 or more scenes,1132,0.64,230,20.32,0.87
+Sep,1 scene,63635,41.06,23136,36.36,90.44
+Sep,2 scenes,91350,58.94,2440,2.67,9.54
+Sep,3 or more scenes,6,0.0,6,100.0,0.02
+Oct,1 scene,52623,38.5,15810,30.04,89.02
+Oct,2 scenes,84054,61.5,1950,2.32,10.98
+Oct,3 or more scenes,0,0.0,0,,0.0
+Nov,1 scene,37143,39.42,12027,32.38,90.27
+Nov,2 scenes,57080,60.58,1297,2.27,9.73
+Nov,3 or more scenes,0,0.0,0,,0.0
